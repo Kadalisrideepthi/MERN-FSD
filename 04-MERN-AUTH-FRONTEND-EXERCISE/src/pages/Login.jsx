@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
@@ -17,25 +18,34 @@ function Login() {
     e.preventDefault();
     setError('');
 
-    if (!email || !password) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password.trim()) {
       setError('Please enter email and password.');
       return;
     }
 
     try {
-      await login({ email, password });
+      await login({
+        email: normalizedEmail,
+        password
+      });
+
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const status = err.response?.status;
+      const serverMessage = err.response?.data?.message;
 
       if (!err.response) {
         setError('Cannot reach the server. Please try again.');
       } else if (status === 404) {
         setError('User not found. Please register first.');
       } else if (status === 401) {
-        setError('Invalid email or password.');
+        setError('Incorrect password. Please try again.');
+      } else if (status === 400) {
+        setError(serverMessage || 'Email and password are required.');
       } else {
-        setError(err.response?.data?.message || 'Login failed.');
+        setError(serverMessage || 'Login failed. Please try again.');
       }
     }
   };
@@ -45,7 +55,7 @@ function Login() {
       <h1>Login</h1>
 
       {message && <p className="success">{message}</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       <form onSubmit={handleSubmit}>
         <input
@@ -53,6 +63,7 @@ function Login() {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
         />
 
         <input
@@ -60,6 +71,7 @@ function Login() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
         />
 
         <button type="submit">Login</button>
