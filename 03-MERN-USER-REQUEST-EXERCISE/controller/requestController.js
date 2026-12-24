@@ -1,3 +1,4 @@
+
 const {
     createRequest,
     getMyRequests,
@@ -6,10 +7,21 @@ const {
     updateRequest
 } = require("../service/requestServices");
 
+// Create request
 const create = async (req, res, next) => {
     try {
+        const {
+            loanType,
+            amount,
+            tenureMonths,
+            purpose
+        } = req.body || {};
+
         const request = await createRequest({
-            ...req.body,
+            loanType,
+            amount,
+            tenureMonths,
+            purpose,
             user: req.user._id
         });
 
@@ -22,6 +34,7 @@ const create = async (req, res, next) => {
     }
 };
 
+// Get logged-in user's requests
 const getMine = async (req, res, next) => {
     try {
         const requests = await getMyRequests(req.user._id);
@@ -31,6 +44,7 @@ const getMine = async (req, res, next) => {
     }
 };
 
+// Get all requests (Admin)
 const getAll = async (req, res, next) => {
     try {
         const requests = await getAllRequests();
@@ -40,21 +54,28 @@ const getAll = async (req, res, next) => {
     }
 };
 
+// Get request by ID
 const getOne = async (req, res, next) => {
     try {
         const request = await getRequestById(req.params.id);
 
         if (!request) {
-            return res.status(404).json({ message: "Request not found" });
+            return res.status(404).json({
+                message: "Request not found"
+            });
         }
 
-        const ownerId = request.user._id.toString();
+        const ownerId = request.user._id
+            ? request.user._id.toString()
+            : request.user.toString();
 
         if (
             req.user.role !== "ADMIN" &&
             ownerId !== req.user._id.toString()
         ) {
-            return res.status(403).json({ message: "Access denied" });
+            return res.status(403).json({
+                message: "Access denied"
+            });
         }
 
         res.status(200).json({ request });
@@ -63,16 +84,25 @@ const getOne = async (req, res, next) => {
     }
 };
 
+// Update request
 const update = async (req, res, next) => {
     try {
         const request = await getRequestById(req.params.id);
 
         if (!request) {
-            return res.status(404).json({ message: "Request not found" });
+            return res.status(404).json({
+                message: "Request not found"
+            });
         }
 
-        if (request.user._id.toString() !== req.user._id.toString()) {
-            return res.status(403).json({ message: "Access denied" });
+        const ownerId = request.user._id
+            ? request.user._id.toString()
+            : request.user.toString();
+
+        if (ownerId !== req.user._id.toString()) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
         }
 
         if (request.status !== "PENDING") {
@@ -81,16 +111,32 @@ const update = async (req, res, next) => {
             });
         }
 
-        const allowedFields = ["loanType", "amount", "tenureMonths", "purpose"];
+        const body = req.body || {};
+        const allowedFields = [
+            "loanType",
+            "amount",
+            "tenureMonths",
+            "purpose"
+        ];
+
         const updates = {};
 
         allowedFields.forEach((field) => {
-            if (req.body[field] !== undefined) {
-                updates[field] = req.body[field];
+            if (body[field] !== undefined) {
+                updates[field] = body[field];
             }
         });
 
-        const updated = await updateRequest(req.params.id, updates);
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                message: "No valid fields to update"
+            });
+        }
+
+        const updated = await updateRequest(
+            req.params.id,
+            updates
+        );
 
         res.status(200).json({
             message: "Request updated successfully",
@@ -101,16 +147,25 @@ const update = async (req, res, next) => {
     }
 };
 
+// Cancel request
 const cancel = async (req, res, next) => {
     try {
         const request = await getRequestById(req.params.id);
 
         if (!request) {
-            return res.status(404).json({ message: "Request not found" });
+            return res.status(404).json({
+                message: "Request not found"
+            });
         }
 
-        if (request.user._id.toString() !== req.user._id.toString()) {
-            return res.status(403).json({ message: "Access denied" });
+        const ownerId = request.user._id
+            ? request.user._id.toString()
+            : request.user.toString();
+
+        if (ownerId !== req.user._id.toString()) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
         }
 
         if (request.status !== "PENDING") {
@@ -132,12 +187,15 @@ const cancel = async (req, res, next) => {
     }
 };
 
+// Approve or reject request (Admin)
 const updateStatus = async (req, res, next) => {
     try {
         const request = await getRequestById(req.params.id);
 
         if (!request) {
-            return res.status(404).json({ message: "Request not found" });
+            return res.status(404).json({
+                message: "Request not found"
+            });
         }
 
         if (request.status !== "PENDING") {
@@ -146,10 +204,12 @@ const updateStatus = async (req, res, next) => {
             });
         }
 
-        const { status, remarks } = req.body;
+        const { status, remarks } = req.body || {};
 
         if (!["APPROVED", "REJECTED"].includes(status)) {
-            return res.status(400).json({ message: "Invalid status" });
+            return res.status(400).json({
+                message: "Invalid status"
+            });
         }
 
         if (status === "REJECTED" && !remarks?.trim()) {

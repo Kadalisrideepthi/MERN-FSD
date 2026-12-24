@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -22,10 +23,20 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
+// Health check
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "OK",
+        message: "User Request API is running"
+    });
+});
+
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/requests", requestRoutes);
 
+// Error handling
 app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 5000;
