@@ -30,7 +30,7 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
         const user = await authService.loginUser(email, password);
 
         const token = generateToken(user._id);
