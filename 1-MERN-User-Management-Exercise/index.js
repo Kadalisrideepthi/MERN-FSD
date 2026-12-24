@@ -1,18 +1,12 @@
 const express = require("express");
 require("dotenv").config();
-
 const connectDB = require("./config/db");
 const app = express();
-
-connectDB();
 app.use(express.json());
-
+connectDB();
+app.get("/health", (req, res) => res.status(200).json({ status: "OK", message: "User Management API is running" }));
 app.use("/api/users", require("./routes/userRoute"));
-
-app.get("/", (req, res) => {
-    res.send("User Management API Running");
-});
-
-app.listen(process.env.PORT || 5001, () => {
-    console.log("Server running on port 5001");
-});
+app.get("/", (req, res) => res.send("User Management API Running"));
+app.use((err, req, res, next) => res.status(500).json({ message: err.message || "Server error" }));
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
